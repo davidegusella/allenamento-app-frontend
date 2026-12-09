@@ -5,10 +5,13 @@ import '../models/workout.dart';
 import '../providers/workout_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formato.dart';
+import '../widgets/operazioni.dart';
 import '../widgets/pannelli.dart';
+import 'progressione_esercizio_page.dart';
 
 /// Scheda "Esercizi" di "Le mie": in sola lettura gli esercizi delle giornate di tutte le schede,
-/// senza ripetizioni e in ordine alfabetico. Si gestiscono dalle giornate
+/// senza ripetizioni e in ordine alfabetico. Si gestiscono dalle giornate;
+/// toccandone uno si apre il grafico della progressione del suo carico
 class ExerciseCatalogPage extends StatelessWidget {
   const ExerciseCatalogPage({super.key});
 
@@ -19,32 +22,39 @@ class ExerciseCatalogPage extends StatelessWidget {
     return '$nome|${exercise.weightMode}|${exercise.sets.length}|${exercise.repsMin}|${exercise.repsMax}';
   }
 
-  List<Exercise> _esercizi(List<Plan> plans) {
-    final giaAggiunti = <String>{};
-    final esercizi = [
-      for (final plan in plans)
-        for (final day in plan.days)
-          for (final exercise in day.exercises)
-            if (giaAggiunti.add(_chiave(exercise))) exercise,
-    ];
-    return esercizi..sort((primo, secondo) => primo.name.toLowerCase().compareTo(secondo.name.toLowerCase()));
+  /// Raggruppo gli esercizi uguali: ogni gruppo è una riga del catalogo e contiene tutte le copie
+  /// dell'esercizio nelle giornate, perché ognuna ha il proprio storico
+  List<List<Exercise>> _gruppi(List<Plan> plans) {
+    final perChiave = <String, List<Exercise>>{};
+    for (final plan in plans) {
+      for (final day in plan.days) {
+        for (final exercise in day.exercises) {
+          perChiave.putIfAbsent(_chiave(exercise), () => []).add(exercise);
+        }
+      }
+    }
+    final gruppi = perChiave.values.toList();
+    gruppi.sort((primo, secondo) => primo.first.name.toLowerCase().compareTo(secondo.first.name.toLowerCase()));
+    return gruppi;
   }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<WorkoutStore>();
-    final esercizi = _esercizi(store.plans);
+    final gruppi = _gruppi(store.plans);
     return ListView(
       padding: marginePagina,
       children: [
-        if (esercizi.isEmpty)
+        if (gruppi.isEmpty)
           const EmptyState('Nessun esercizio', 'Gli esercizi aggiunti alle giornate delle schede compaiono qui.'),
-        for (final exercise in esercizi)
+        for (final gruppo in gruppi)
           Panel(
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(exercise.name),
-              subtitle: Text('${exercise.prescription} · ${etichettaCarico(exercise.weightMode)}'),
+              title: Text(gruppo.first.name),
+              subtitle: Text('${gruppo.first.prescription} · ${etichettaCarico(gruppo.first.weightMode)}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => apriPagina(context, ProgressioneEsercizioPage(esercizi: gruppo)),
             ),
           ),
       ],

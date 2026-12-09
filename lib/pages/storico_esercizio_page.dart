@@ -76,35 +76,47 @@ class GraficoProgressi extends StatelessWidget {
       if (valore != indice || (indice != 0 && indice != cronologiche.length - 1)) {
         return const SizedBox.shrink();
       }
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(cronologiche[indice].data, style: testoSecondario.copyWith(fontSize: 11)),
+      // fitInside tiene la prima e l'ultima data dentro il pannello invece di tagliarle sul bordo
+      return SideTitleWidget(
+        meta: meta,
+        space: 8,
+        fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+        child: Text(cronologiche[indice].data, style: testoSecondario.copyWith(fontSize: 12)),
       );
     }
 
     Widget etichettaKg(double valore, TitleMeta meta) {
-      return Text(formattaNumero(valore), style: testoSecondario.copyWith(fontSize: 11));
+      return Text(formattaNumero(valore), style: testoSecondario.copyWith(fontSize: 12));
+    }
+
+    /// Righe orizzontali tratteggiate e sottili, come nel mockup
+    FlLine rigaGriglia(double valore) {
+      return const FlLine(color: Colors.white12, strokeWidth: 1, dashArray: [5, 5]);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Kg più alti di ogni giorno', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         SizedBox(
-          height: 180,
+          height: 200,
           child: LineChart(
             LineChartData(
               minY: 0,
-              gridData: const FlGridData(drawVerticalLine: false),
-              borderData: FlBorderData(show: false),
+              gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: rigaGriglia),
+              // Solo la linea di base, continua, sotto lo zero
+              borderData: FlBorderData(
+                show: true,
+                border: const Border(bottom: BorderSide(color: Colors.white24)),
+              ),
               lineTouchData: const LineTouchData(enabled: false),
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(),
                 rightTitles: const AxisTitles(),
                 bottomTitles: AxisTitles(
                   sideTitles:
-                      SideTitles(showTitles: true, interval: 1, reservedSize: 24, getTitlesWidget: etichettaData),
+                      SideTitles(showTitles: true, interval: 1, reservedSize: 30, getTitlesWidget: etichettaData),
                 ),
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(showTitles: true, reservedSize: 40, getTitlesWidget: etichettaKg),
@@ -116,7 +128,8 @@ class GraficoProgressi extends StatelessWidget {
                   color: colore,
                   barWidth: 3,
                   dotData: const FlDotData(show: true),
-                  belowBarData: BarAreaData(show: true, color: colore.withValues(alpha: 0.15)),
+                  // Solo la linea, senza nessun riempimento sotto
+                  belowBarData: BarAreaData(show: false),
                 ),
               ],
             ),

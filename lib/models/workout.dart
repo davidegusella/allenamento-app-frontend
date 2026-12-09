@@ -106,6 +106,24 @@ class Sessione {
     return convertiLista(lista, Sessione.fromJson);
   }
 
+  /// Unisco gli storici di più esercizi uguali (per esempio la stessa panca in due giornate) in uno solo.
+  /// Se nello stesso giorno ci sono più sessioni tengo quella con il carico più alto.
+  /// Restituisco le sessioni dalla più recente, come arrivano dal backend
+  static List<Sessione> unisci(List<List<Sessione>> storici) {
+    final perGiorno = <DateTime, Sessione>{};
+    for (final storico in storici) {
+      for (final sessione in storico) {
+        final giaPresente = perGiorno[sessione.date];
+        if (giaPresente == null || sessione.kgMassimo > giaPresente.kgMassimo) {
+          perGiorno[sessione.date] = sessione;
+        }
+      }
+    }
+    final unite = perGiorno.values.toList();
+    unite.sort((prima, seconda) => seconda.date.compareTo(prima.date));
+    return unite;
+  }
+
   String get data {
     return dataItaliana(date);
   }

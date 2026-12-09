@@ -326,6 +326,13 @@ class WorkoutStore extends ChangeNotifier {
     return Sessione.listaDaJson(await richiestaUtente('GET', '/exercises/$exerciseId/history'));
   }
 
+  /// La progressione di un esercizio del catalogo: unisco gli storici di tutte le sue copie nelle giornate,
+  /// chiedendoli al backend insieme. Le sessioni sono dalla più recente
+  Future<List<Sessione>> caricaProgressione(List<Exercise> esercizi) async {
+    final storici = await Future.wait([for (final exercise in esercizi) caricaStorico(exercise.id)]);
+    return Sessione.unisci(storici);
+  }
+
   /// Pubblica una copia della scheda così com'è adesso: compare nella Bacheca e in "Per te" degli altri
   Future<void> pubblica(int planId) async {
     await richiestaUtente('POST', '/plans/$planId/publish');
