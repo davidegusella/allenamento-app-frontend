@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/chat.dart';
+import '../models/coach.dart';
 import '../providers/chat_store.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -273,6 +274,64 @@ class _DialogoNuovaChatState extends State<DialogoNuovaChat> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annulla')),
         FilledButton(onPressed: verifica ? null : conferma, child: const Text('Scrivi')),
       ],
+    );
+  }
+}
+
+/// Fumetto della chat con il Coach AI: a destra le domande dell'utente, a sinistra le risposte del coach.
+/// È più semplice di [BollaMessaggio]: niente orario, spunte o eliminazione
+class BollaCoach extends StatelessWidget {
+  final MessaggioCoach messaggio;
+
+  const BollaCoach({super.key, required this.messaggio});
+
+  @override
+  Widget build(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+    Alignment allineamento = Alignment.centerLeft;
+    Color sfondo = colori.surfaceContainerHighest;
+    if (messaggio.dellUtente) {
+      allineamento = Alignment.centerRight;
+      sfondo = colori.secondaryContainer;
+    }
+
+    return Align(
+      alignment: allineamento,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: sfondo, borderRadius: BorderRadius.circular(14)),
+          // Selezionabile, così una risposta lunga si può copiare
+          child: SelectableText(messaggio.testo),
+        ),
+      ),
+    );
+  }
+}
+
+/// Riga mostrata mentre si aspetta la risposta del Coach AI
+class CoachStaScrivendo extends StatelessWidget {
+  const CoachStaScrivendo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          SizedBox(width: 10),
+          // Flexible: con caratteri grandi la scritta va a capo invece di uscire dallo schermo
+          Flexible(
+            child: Text(
+              'Il coach AI sta scrivendo…',
+              style: TextStyle(color: grigioTesto, fontStyle: FontStyle.italic),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

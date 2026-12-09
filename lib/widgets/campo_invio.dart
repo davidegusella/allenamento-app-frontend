@@ -12,12 +12,17 @@ class CampoInvio extends StatefulWidget {
   /// Riceve il testo senza spazi iniziali e finali; restituisce true se l'invio è riuscito
   final Future<bool> Function(String testo) onInvia;
 
+  /// Se true il campo si svuota appena si invia e il testo torna se l'invio fallisce:
+  /// serve quando la risposta arriva dopo qualche secondo, come per il Coach AI
+  final bool svuotaSubito;
+
   const CampoInvio({
     super.key,
     required this.suggerimento,
     required this.tooltip,
     required this.lunghezzaMassima,
     required this.onInvia,
+    this.svuotaSubito = false,
   });
 
   @override
@@ -41,14 +46,20 @@ class _CampoInvioState extends State<CampoInvio> {
   }
 
   Future<void> invia() async {
+    final daInviare = testo.text.trim();
     setState(() => invio = true);
-    final riuscito = await widget.onInvia(testo.text.trim());
+    if (widget.svuotaSubito) {
+      testo.clear();
+    }
+    final riuscito = await widget.onInvia(daInviare);
     if (!mounted) {
       return;
     }
     setState(() => invio = false);
     if (riuscito) {
       testo.clear();
+    } else if (widget.svuotaSubito) {
+      testo.text = daInviare;
     }
   }
 

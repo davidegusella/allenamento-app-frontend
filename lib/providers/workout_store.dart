@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/coach.dart';
 import '../models/commento.dart';
 import '../models/post.dart';
 import '../models/utente.dart';
@@ -182,11 +183,27 @@ class WorkoutStore extends ChangeNotifier {
     await esci();
   }
 
+  /// Invia al Coach AI la conversazione, al massimo gli ultimi [MessaggioCoach.messaggiMassimi] messaggi,
+  /// e restituisce la risposta all'ultima domanda. Il server non salva la conversazione
+  Future<String> chiediAlCoach(List<MessaggioCoach> conversazione) async {
+    int inizio = 0;
+    if (conversazione.length > MessaggioCoach.messaggiMassimi) {
+      inizio = conversazione.length - MessaggioCoach.messaggiMassimi;
+    }
+    // La conversazione inviata inizia sempre con una domanda dell'utente
+    if (!conversazione[inizio].dellUtente) {
+      inizio++;
+    }
+    final messaggi = [for (final messaggio in conversazione.sublist(inizio)) messaggio.toJson()];
+    final json = comeJson(await richiestaUtente('POST', '/coach', {'messaggi': messaggi}, ApiService.attesaCoach));
+    return json['risposta'];
+  }
+
   /// Richiesta dell'utente collegato. Un 401 vuol dire token scaduto o non più valido:
   /// esce dall'account, così l'app torna alla pagina di accesso
-  Future<dynamic> richiestaUtente(String method, String path, [Object? body]) async {
+  Future<dynamic> richiestaUtente(String method, String path, [Object? body, Duration attesa = ApiService.timeout]) async {
     try {
-      return await api.request(method, path, body);
+      return await api.request(method, path, body, attesa);
     } on ApiFailure catch (e) {
       if (e.status == 401) {
         await esci();

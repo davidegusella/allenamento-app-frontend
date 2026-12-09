@@ -26,6 +26,10 @@ class ApiFailure implements Exception {
 class ApiService {
   static const Duration timeout = Duration(seconds: 20);
 
+  /// Il Coach AI può impiegare qualche secondo a rispondere: il backend rinuncia dopo 40 secondi,
+  /// l'app aspetta un po' di più così riceve il suo messaggio di errore invece del timeout
+  static const Duration attesaCoach = Duration(seconds: 50);
+
   final http.Client _client;
   final String baseUrl;
 
@@ -38,8 +42,8 @@ class ApiService {
         baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   /// Il JSON della risposta, null se non ha corpo (204). Lancia [ApiFailure] se il server non risponde
-  /// o restituisce un errore; [path] è relativo, per esempio /plans
-  Future<dynamic> request(String method, String path, [Object? body]) async {
+  /// o restituisce un errore; [path] è relativo, per esempio /plans. [attesa] è il tempo massimo di risposta
+  Future<dynamic> request(String method, String path, [Object? body, Duration attesa = timeout]) async {
     if (baseUrl.isEmpty) {
       throw ApiFailure('Imposta baseUrl in lib/config/api_config.dart.');
     }
@@ -57,7 +61,7 @@ class ApiService {
 
     http.Response risposta;
     try {
-      risposta = await _invia(richiesta).timeout(timeout);
+      risposta = await _invia(richiesta).timeout(attesa);
     } on TimeoutException {
       throw ApiFailure('Tempo scaduto: salvataggio non confermato. Riprova.');
     } on http.ClientException {

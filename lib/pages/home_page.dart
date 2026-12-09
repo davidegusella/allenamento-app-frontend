@@ -9,6 +9,7 @@ import '../widgets/pannelli.dart';
 import 'account_page.dart';
 import 'chat_list_page.dart';
 import 'classifica_page.dart';
+import 'coach_page.dart';
 import 'le_mie_page.dart';
 import 'per_te_page.dart';
 
@@ -81,8 +82,8 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// Pagina iniziale di una voce della barra in basso: nell'intestazione il logo e il menu dell'account,
-/// sotto l'avviso con "Riprova" se l'ultimo caricamento è fallito
+/// Pagina iniziale di una voce della barra in basso: nell'intestazione il logo con il pulsante "Coach AI"
+/// e il menu dell'account, sotto l'avviso con "Riprova" se l'ultimo caricamento è fallito
 class PaginaVoce extends StatelessWidget {
   final Widget child;
 
@@ -95,7 +96,18 @@ class PaginaVoce extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: const Logo(dimensione: 48, tondo: true),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Logo(dimensione: 48, tondo: true),
+            const SizedBox(width: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => apriPagina(context, const CoachPage()),
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: const Text('Coach AI'),
+            ),
+          ],
+        ),
         actions: [MenuAccount(username: store.utente?.username ?? '')],
       ),
       body: Column(
